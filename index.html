@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lead City University — Student Results Analytics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Chart.js for graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- jsPDF & html2canvas for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root{
+      --brand:#2c3e50; --accent:#3498db; --ok:#2ecc71; --bg:#f5f7fa;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial; background:var(--bg); color:#333;}
+    header{display:flex; align-items:center; gap:12px; background:var(--brand); color:#d85c5c; padding:14px 18px;}
+    header img{height:56px}
+    header h1{font-size:18px; margin:0}
+    .wrap{width:95%; max-width:1100px; margin:18px auto;}
+    .card{background:#fff; border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.1); margin-bottom:16px}
+    h2{margin:6px 0 12px}
+    .grid{display:grid; gap:12px}
+    @media(min-width:900px){ .grid-3{grid-template-columns:1fr 1fr 1fr} .grid-2{grid-template-columns:1fr 1fr}}
+    label{font-size:12px; color:#555}
+    input,select{width:100%; padding:10px; border:1px solid #ddd; border-radius:10px; margin-top:4px}
+    .btn{display:inline-block; padding:10px 14px; border-radius:10px; background:var(--ok); color:#fff; border:none; cursor:pointer}
+    .btn.secondary{background:var(--accent)}
+    .btn.dark{background:#555}
+    .btn.danger{background:#c0392b}
+    table{width:100%; border-collapse:collapse}
+    th,td{border:1px solid #eee; padding:8px; text-align:center; font-size:14px}
+    th{background:#f0f6ff}
+    .stats{display:grid; gap:12px}
+    @media(min-width:800px){ .stats{grid-template-columns:repeat(4,1fr)} }
+    .stat{background:#f8fafc; border:1px solid #eef; border-radius:12px; padding:12px}
+    .stat h3{margin:0; font-size:12px; color:#666}
+    .stat p{margin:4px 0 0; font-size:22px; font-weight:700}
+    .muted{font-size:12px; color:#666}
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    .pill{display:inline-block; background:#eef6ff; color:#1e3a8a; padding:6px 10px; border-radius:999px; font-size:12px}
+    .right{float:right}
+    .footer-hint{font-size:12px; color:#777; margin-top:8px}
+    .flex-between{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    canvas{max-width:100%}
+  </style>
+</head>
+<body>
+  <header>
+    <img src="data:image/jpeg;base64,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" />
+    <h1>Lead City University — Student Results Analytics Dashboard</h1>
+  </header>
+
+  <div class="wrap" id="dashboard">
+    <!-- Student Details -->
+    <div class="card">
+      <div class="flex-between">
+        <h2>Student Details</h2>
+        <span class="pill">Academic Session: <span id="sessionLabel"></span></span>
+      </div>
+      <div class="grid grid-3">
+        <div>
+          <label>Name</label>
+          <input id="name" placeholder="e.g. Adewale Adebayo" value=AIOFLCU" />
+        </div>
+        <div>
+          <label>Matric Number</label>
+          <input id="matric" placeholder="e.g. LCU/UG/24/12345" value="LCU/UG/24/12345" />
+        </div>
+        <div>
+          <label>Department</label>
+          <input id="dept" placeholder="e.g. Computer Science" value="Computer Science" />
+        </div>
+        <div>
+          <label>Level</label>
+          <input id="level" placeholder="e.g. 100 Level" value="100 Level" />
+        </div>
+        <div>
+          <label>Semester</label>
+          <select id="semester">
+            <option>100L - First</option>
+            <option>100L - Second</option>
+            <option>200L - First</option>
+            <option>200L - Second</option>
+            <option>300L - First</option>
+            <option>300L - Second</option>
+            <option>400L - First</option>
+            <option>400L - Second</option>
+          </select>
+        </div>
+        <div>
+          <label>Session</label>
+          <input id="session" placeholder="e.g. 2024/2025" value="2024/2025" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Courses (9 rows) -->
+    <div class="card">
+      <div class="flex-between">
+        <h2>Enter Courses (9)</h2>
+        <span class="muted">Grading: A=5, B=4, C=3, D=2, E=1, F=0</span>
+      </div>
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Course Code</th>
+            <th>Course Title</th>
+            <th>Units</th>
+            <th>Score (0–100)</th>
+            <th>Attendance %</th>
+            <th>Grade</th>
+            <th>GP</th>
+            <th>Quality Points (QP)</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <!-- default 9 rows with sample values -->
+        </tbody>
+      </table>
+      <div class="row">
+        <button class="btn" onclick="calculate()">Calculate GPA</button>
+        <button class="btn secondary" onclick="saveSemester()">Save Semester to CGPA</button>
+        <button class="btn dark" onclick="downloadPDF()">Download as PDF</button>
+        <button class="btn danger" onclick="resetHistory()">Reset CGPA History</button>
+      </div>
+      <div class="footer-hint">Tip: Edit the fields above, then click <b>Calculate GPA</b>. Use <b>Save Semester to CGPA</b> after each semester; it stores GPAs in your browser (local only).</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <h2>Summary</h2>
+      <div class="stats">
+        <div class="stat">
+          <h3>Total Credit Units</h3>
+          <p id="sumUnits">0</p>
+        </div>
+        <div class="stat">
+          <h3>Total Quality Points</h3>
+          <p id="sumQP">0</p>
+        </div>
+        <div class="stat">
+          <h3>GPA (This Semester)</h3>
+          <p id="gpa">-</p>
+        </div>
+        <div class="stat">
+          <h3>CGPA (All Saved Semesters)</h3>
+          <p id="cgpa">-</p>
+        </div>
+      </div>
+      <div style="margin-top:10px" class="muted">Attendance (weighted by units): <b id="attWeighted">-</b>%</div>
+    </div>
+
+    <!-- Charts -->
+    <div class="card">
+      <div class="grid grid-2">
+        <div>
+          <h2>GPA Trend (by Semester)</h2>
+          <canvas id="gpaTrend"></canvas>
+        </div>
+        <div>
+          <h2>Attendance vs Score (This Semester)</h2>
+          <canvas id="scatter"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="muted">© Lead City University — Simple Student Analytics (Client-side only)</div>
+  </div>
+
+  <script>
+    // ------- Utilities
+    const gradeFromScore = (s) => {
+      if (s>=70) return {letter:'A', gp:5};
+      if (s>=60) return {letter:'B', gp:4};
+      if (s>=50) return {letter:'C', gp:3};
+      if (s>=45) return {letter:'D', gp:2};
+      if (s>=40) return {letter:'E', gp:1};
+      return {letter:'F', gp:0};
+    };
+    const clamp = (x, min, max)=> Math.max(min, Math.min(max, x));
+
+    // ------- Default rows (9)
+    const defaults = [
+      {code:'CSC101', title:'Intro to Computing', units:3, score:85, att:92},
+      {code:'MTH101', title:'General Mathematics I', units:3, score:72, att:88},
+      {code:'PHY101', title:'Physics I', units:3, score:64, att:80},
+      {code:'CHM101', title:'Chemistry I', units:3, score:55, att:76},
+      {code:'GST101', title:'Use of English I', units:2, score:80, att:95},
+      {code:'GST102', title:'Nigerian Peoples & Culture', units:2, score:60, att:90},
+      {code:'CSC102', title:'Algorithms', units:3, score:70, att:85},
+      {code:'MTH102', title:'Calculus', units:3, score:45, att:72},
+      {code:'PHY102', title:'Physics II', units:3, score:90, att:98},
+    ];
+
+    const tbody = document.getElementById('tbody');
+    defaults.forEach((r,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${i+1}</td>
+        <td><input value="${r.code}"/></td>
+        <td><input value="${r.title}"/></td>
+        <td><input type="number" min="0" value="${r.units}" /></td>
+        <td><input type="number" min="0" max="100" value="${r.score}" /></td>
+        <td><input type="number" min="0" max="100" value="${r.att}" /></td>
+        <td class="grade">-</td>
+        <td class="gp">-</td>
+        <td class="qp">-</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // ------- GPA/CGPA state
+    const HISTORY_KEY = 'lcu_cgpa_history_v1'; // stored as [{semester, session, gpa, units}, ...]
+    const getHistory = () => JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    const setHistory = (arr) => localStorage.setItem(HISTORY_KEY, JSON.stringify(arr));
+
+    // ------- Charts
+    let trendChart = null, scatterChart = null;
+
+    function calculate(){
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      let totalUnits = 0, totalQP = 0;
+      let weightedAttSum = 0;
+      const labels = [], scores = [], atts = [];
+
+      rows.forEach(row=>{
+        const tds = row.querySelectorAll('td');
+        const code = tds[1].querySelector('input').value.trim() || '—';
+        const units = parseInt(tds[3].querySelector('input').value) || 0;
+        const score = clamp(parseInt(tds[4].querySelector('input').value)||0, 0, 100);
+        const att   = clamp(parseInt(tds[5].querySelector('input').value)||0, 0, 100);
+
+        const {letter, gp} = gradeFromScore(score);
+        const qp = gp * units;
+
+        tds[6].textContent = letter;
+        tds[7].textContent = gp;
+        tds[8].textContent = qp;
+
+        totalUnits += units;
+        totalQP += qp;
+        weightedAttSum += att * units;
+
+        labels.push(code);
+        scores.push(score);
+        atts.push(att);
+      });
+
+      const gpa = totalUnits>0 ? (totalQP/totalUnits) : 0;
+      const attWeighted = totalUnits>0 ? (weightedAttSum/totalUnits) : 0;
+
+      document.getElementById('sumUnits').textContent = totalUnits;
+      document.getElementById('sumQP').textContent = totalQP.toFixed(2);
+      document.getElementById('gpa').textContent = gpa.toFixed(2);
+      document.getElementById('attWeighted').textContent = attWeighted.toFixed(1);
+
+      // Compute CGPA from saved semesters (weighted by units)
+      const hist = getHistory();
+      let cgUnits = totalUnits, cgQP = gpa*totalUnits; // include this semester if you want CGPA preview
+      hist.forEach(h => { cgUnits += h.units; cgQP += h.gpa * h.units; });
+      const cgpa = cgUnits>0 ? (cgQP/cgUnits) : 0;
+      document.getElementById('cgpa').textContent = hist.length ? cgpa.toFixed(2) : '-';
+
+      // Charts
+      renderScatter(labels, scores, atts);
+      renderTrend(hist, gpa);
+      // Update session label
+      document.getElementById('sessionLabel').textContent = document.getElementById('session').value || '—';
+    }
+
+    function saveSemester(){
+      // Ensure GPA is calculated
+      calculate();
+      const gpa = parseFloat(document.getElementById('gpa').textContent) || 0;
+      const units = parseInt(document.getElementById('sumUnits').textContent) || 0;
+      const sem = document.getElementById('semester').value;
+      const ses = document.getElementById('session').value || '—';
+      if (!units){ alert('Enter valid courses/units first.'); return; }
+
+      const hist = getHistory();
+      // If same semester+session exists, replace it
+      const idx = hist.findIndex(h => h.semester===sem && h.session===ses);
+      if (idx>=0) hist[idx] = {semester:sem, session:ses, gpa, units};
+      else hist.push({semester:sem, session:ses, gpa, units});
+      setHistory(hist);
+
+      alert('Semester saved to CGPA history ✅');
+      calculate();
+    }
+
+    function resetHistory(){
+      if (confirm('Reset all saved semesters from this browser?')) {
+        localStorage.removeItem(HISTORY_KEY);
+        calculate();
+      }
+    }
+
+    function renderTrend(history, currentGpa){
+      const ctx = document.getElementById('gpaTrend').getContext('2d');
+      const labels = history.map(h => `${h.semester} (${h.session})`);
+      const data = history.map(h => h.gpa);
+      // Optionally include current semester live value
+      labels.push('This Semester');
+      data.push(currentGpa);
+
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(ctx, {
+        type:'line',
+        data:{
+          labels,
+          datasets:[{
+            label:'GPA',
+            data,
+            fill:true,
+            tension:.25
+          }]
+        },
+        options:{responsive:true, scales:{y:{beginAtZero:true, suggestedMax:5}}}
+      });
+    }
+
+    function renderScatter(labels, scores, atts){
+      const ctx = document.getElementById('scatter').getContext('2d');
+      const pts = labels.map((lb,i)=>({x:atts[i], y:scores[i], label:lb}));
+      if (scatterChart) scatterChart.destroy();
+      scatterChart = new Chart(ctx, {
+        type:'scatter',
+        data:{
+          datasets:[{
+            label:'Attendance (x) vs Score (y)',
+            data: pts,
+            showLine:false
+          }]
+        },
+        options:{
+          parsing:false,
+          plugins:{
+            tooltip:{
+              callbacks:{
+                label:(ctx)=> `${ctx.raw.label}: Att ${ctx.raw.x}%, Score ${ctx.raw.y}`
+              }
+            }
+          },
+          scales:{
+            x:{title:{display:true, text:'Attendance %'}, min:0, max:100},
+            y:{title:{display:true, text:'Score'}, min:0, max:100}
+          }
+        }
+      });
+    }
+
+    async function downloadPDF(){
+      const { jsPDF } = window.jspdf;
+      // Freeze dynamic tooltips for clean capture
+      if (trendChart) trendChart.update('none');
+      if (scatterChart) scatterChart.update('none');
+
+      const dash = document.getElementById('dashboard');
+      const canvas = await html2canvas(dash, {scale:2});
+      const img = canvas.toDataURL('image/png');
+
+      const pdf = new jsPDF('p','mm','a4');
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const ratio = canvas.height / canvas.width;
+      const h = pageW * ratio;
+      let y = 0;
+      if (h <= pageH){
+        pdf.addImage(img, 'PNG', 0, 0, pageW, h);
+      } else {
+        // multi-page
+        let sY = 0;
+        const pxPerMm = canvas.width / pageW;
+        const pageHeightPx = pageH * pxPerMm;
+        while (sY < canvas.height){
+          const pageCanvas = document.createElement('canvas');
+          pageCanvas.width = canvas.width;
+          pageCanvas.height = Math.min(pageHeightPx, canvas.height - sY);
+          const ctx = pageCanvas.getContext('2d');
+          ctx.drawImage(canvas, 0, sY, canvas.width, pageCanvas.height, 0, 0, canvas.width, pageCanvas.height);
+          const pageImg = pageCanvas.toDataURL('image/png');
+          if (y>0) pdf.addPage();
+          const partH = (pageCanvas.height / pxPerMm);
+          pdf.addImage(pageImg, 'PNG', 0, 0, pageW, partH);
+          sY += pageHeightPx; y += partH;
+        }
+      }
+      const name = (document.getElementById('name').value || 'student').replace(/[^\w\- ]+/g,'');
+      pdf.save(`${name}_results.pdf`);
+    }
+
+    // Init
+    window.addEventListener('load', ()=>{
+      // Put defaults in the table
+      calculate(); // ensures session label too
+      // Build table rows with defaults
+      tbody.innerHTML = '';
+      defaults.forEach((r,i)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td><input value="${r.code}"/></td>
+          <td><input value="${r.title}"/></td>
+          <td><input type="number" min="0" value="${r.units}" /></td>
+          <td><input type="number" min="0" max="100" value="${r.score}" /></td>
+          <td><input type="number" min="0" max="100" value="${r.att}" /></td>
+          <td class="grade">-</td>
+          <td class="gp">-</td>
+          <td class="qp">-</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      calculate();
+    });
+
+    // Recalculate when session changes (for header label)
+    document.getElementById('session').addEventListener('input', ()=> {
+      document.getElementById('sessionLabel').textContent = document.getElementById('session').value || '—';
+    });
+  </script>
+</body>
+</html>
